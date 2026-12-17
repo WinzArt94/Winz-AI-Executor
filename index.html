@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WINZ AI BTC Intelligence</title>
+<style>
+:root{color-scheme:dark}body{margin:0;background:#070b14;color:#e8edf7;font:14px/1.5 system-ui,sans-serif}
+main{max-width:1100px;margin:auto;padding:14px}h1{font-size:18px;margin:0;color:#7fb0ff}
+#p{font-size:34px;font-weight:800}small{color:#93a0b8}
+#g{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px;margin-top:12px}
+.c{background:#0d1526;border:1px solid #1e2a45;border-radius:10px;padding:10px}
+canvas{width:100%;height:150px;display:block}.u{color:#2fce91}.d{color:#ff5c6c}
+</style></head><body><main>
+<h1>WINZ AI BTC INTELLIGENCE</h1>
+<div id="p">—</div><div id="ch"></div><small id="st">Menghubungkan…</small>
+<div id="g"></div>
+<p><small>Misi 1: data pasar live BTC/USDT (Binance). Tren EMA hanya gambaran kondisi, bukan sinyal LONG/SHORT.</small></p>
+</main>
+<script>
+const HOSTS=['https://data-api.binance.vision','https://api.binance.com'],TF=['30m','1h','4h','1d'],$=i=>document.getElementById(i);
+TF.forEach(t=>$('g').insertAdjacentHTML('beforeend',`<div class="c"><b>${t.toUpperCase()}</b> <span id="t${t}"></span><canvas id="c${t}"></canvas><small id="i${t}">Memuat…</small></div>`));
+async function get(path){for(const h of HOSTS){try{const r=await fetch(h+'/api/v3/'+path,{signal:AbortSignal.timeout(6000)});if(r.ok)return await r.json()}catch(e){}}throw new Error('gagal')}
+const usd=n=>'$'+n.toLocaleString('id-ID',{maximumFractionDigits:0});
+let last=0;
+async function price(){try{const d=await get('ticker/24hr?symbol=BTCUSDT'),c=+d.priceChangePercent;$('p').textContent=usd(+d.lastPrice);$('ch').textContent=(c>=0?'+':'')+c.toFixed(2)+'% · 24 jam';$('ch').className=c>=0?'u':'d';last=Date.now()}catch(e){}setTimeout(price,3000)}
+function ema(a,n){const k=2/(n+1);return a.reduce((e,v)=>v*k+e*(1-k),a[0])}
+function draw(t,k){const c=$('c'+t),w=c.width=c.clientWidth*2,h=c.height=300,x=c.getContext('2d'),v=k.slice(-60),hi=Math.max(...v.map(r=>+r[2])),lo=Math.min(...v.map(r=>+r[3])),y=p=>6+(hi-p)/(hi-lo||1)*(h-12),s=w/v.length;
+v.forEach((r,i)=>{const o=+r[1],cl=+r[4];x.fillStyle=cl>=o?'#2fce91':'#ff5c6c';x.fillRect(i*s+s/2-1,y(+r[2]),2,y(+r[3])-y(+r[2]));x.fillRect(i*s+s*.15,y(Math.max(o,cl)),s*.7,Math.max(2,Math.abs(y(o)-y(cl))))})}
+async function candles(){await Promise.all(TF.map(async t=>{try{const k=await get(`klines?symbol=BTCUSDT&interval=${t}&limit=200`);draw(t,k);const closed=k.slice(0,-1).map(r=>+r[4]),up=ema(closed,20)>ema(closed,50);$('t'+t).textContent=up?'· tren naik':'· tren turun';$('t'+t).className=up?'u':'d';$('i'+t).textContent='Close terakhir '+usd(closed.at(-1))}catch(e){$('i'+t).textContent='Gagal memuat, mencoba lagi…'}}));setTimeout(candles,15000)}
+setInterval(()=>{const age=(Date.now()-last)/1000;$('st').textContent=!last?'Belum tersambung ke Binance':age>15?'⚠ DATA TERLAMBAT '+Math.round(age)+' detik':'● LIVE · '+new Date(last).toLocaleTimeString('id-ID');$('st').style.color=last&&age<=15?'#2fce91':'#e0b04a'},1000);
+price();candles();
+</script></body></html>
